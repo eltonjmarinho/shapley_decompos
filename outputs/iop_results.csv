@@ -1,0 +1,3 @@
+"model","n_types","gini","mld","rmse"
+"Conditional Tree",13,0.288726109755771,0.134701112849896,13
+"Conditional Forest",NA,0.233340894226785,0.0872843435915785,13.59
