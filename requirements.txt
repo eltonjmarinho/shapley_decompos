@@ -1,0 +1,30 @@
+# R Package Requirements for Ex-Ante IOp Analysis with Shapley Decomposition
+# Install with: install.packages(readLines("requirements.txt"))
+
+# Core packages
+tidyverse
+haven
+vroom
+expss
+gridExtra
+
+# Ex-Ante IOp (CTree and CForest methods)
+dineq
+caret
+partykit
+gtsummary
+gt
+
+# Shapley Decomposition (Ex-Post analysis)
+trtf
+tram
+trafotree
+libcoin
+inum
+ATR
+mlt
+modi
+resample
+gtools
+scales
+RColorBrewer

@@ -1,0 +1,224 @@
+#' Main Entry Point: Ex-Ante IOp Analysis with Optional Shapley Decomposition
+#' 
+#' This script orchestrates the complete ex-ante IOp analysis workflow
+#' with optional Shapley decomposition for detailed component contribution analysis
+#' Run this file to execute the entire analysis from data loading to visualization
+
+print("")
+print("========================================")
+print("EX-ANTE IOp ANALYSIS - PNAD 2014 BRASIL")
+print("========================================")
+print(paste0("Started at: ", Sys.time()))
+print("")
+
+# Load central configuration (if exists)
+if (file.exists("config.R")) {
+  source("config.R")
+} else {
+  # Fallback defaults if config.R missing
+  if (!exists("RUN_SHAPLEY")) RUN_SHAPLEY <- FALSE
+  if (!exists("SHAPLEY_NTREES")) SHAPLEY_NTREES <- 5
+  if (!exists("SHAPLEY_MINCRI")) SHAPLEY_MINCRI <- 0.5
+  if (!exists("SHAPLEY_MINBU")) SHAPLEY_MINBU <- 100
+  if (!exists("SHAPLEY_RESAMPLE")) SHAPLEY_RESAMPLE <- 0.7
+}
+
+# --- Package management helper ---
+ensure_packages <- function(pkgs, auto_install = FALSE) {
+  missing_pkgs <- pkgs[!pkgs %in% rownames(installed.packages())]
+  if (length(missing_pkgs) > 0) {
+    message("Missing packages: ", paste(missing_pkgs, collapse = ", "))
+    if (isTRUE(auto_install)) {
+      install.packages(missing_pkgs, dependencies = TRUE)
+    } else {
+      stop(paste0("Missing R packages: ", paste(missing_pkgs, collapse = ", "), ".\nSet AUTO_INSTALL_PACKAGES <- TRUE in config.R to install automatically."))
+    }
+  }
+  invisible(TRUE)
+}
+
+# --- Ensure core packages used by the project are available ---
+core_pkgs <- c(
+  "tidyverse","haven","dineq","vroom","expss","caret","partykit",
+  "gtsummary","gt","ggplot2","gridExtra","resample","gtools",
+  "data.table","stringr","trtf","tram","lattice","latticeExtra",
+  "multcomp","modi","doParallel","foreach"
+)
+ensure_packages(core_pkgs, auto_install = AUTO_INSTALL_PACKAGES)
+
+# --- Optional parallel backend ---
+if (exists("ENABLE_PARALLEL") && isTRUE(ENABLE_PARALLEL)) {
+  # register doParallel with specified cores or detect
+  cores <- if (is.null(PARALLEL_CORES)) max(1, parallel::detectCores() - 1) else PARALLEL_CORES
+  if (!"doParallel" %in% rownames(installed.packages())) {
+    if (isTRUE(AUTO_INSTALL_PACKAGES)) install.packages("doParallel", dependencies = TRUE) else stop("Package 'doParallel' required for parallel execution. Set AUTO_INSTALL_PACKAGES <- TRUE to install automatically.")
+  }
+  library(doParallel)
+  registerDoParallel(cores = cores)
+  message(paste0("Registered parallel backend with ", cores, " cores."))
+}
+
+# --- Check if data exists ---
+
+if (!file.exists("data/PNAD2014.RDS")) {
+  print("✗ Error: Data file not found!")
+  print("")
+  print("PNAD2014.RDS is required to run this analysis.")
+  print("")
+  print("To download data, run:")
+  print("  source('download_data.R')")
+  print("")
+  print("Or for guided setup:")
+  print("  source('00_init.R')")
+  print("")
+  stop("Analysis cannot proceed without data")
+}
+
+print("✓ Data file found")
+print("")
+
+# --- Step 1: Main Ex-Ante Analysis ---
+
+print("STEP 1: Running main ex-ante IOp analysis...")
+print("This may take several minutes...")
+
+tryCatch({
+  source("controllers/exante_analysis.R")
+  print("✓ Main analysis completed successfully!")
+}, error = function(e) {
+  print(paste0("✗ Error in main analysis: ", e$message))
+  stop("Analysis failed at Step 1")
+})
+
+print("")
+
+# --- Step 2: Regional Analysis ---
+
+print("STEP 2: Running regional analysis...")
+
+tryCatch({
+  source("controllers/regional_analysis.R")
+  print("✓ Regional analysis completed successfully!")
+}, error = function(e) {
+  print(paste0("✗ Error in regional analysis: ", e$message))
+  warning("Regional analysis failed, continuing...")
+})
+
+print("")
+
+# --- Step 3: Generate Reports and Visualizations ---
+
+print("STEP 3: Generating reports and visualizations...")
+
+tryCatch({
+  source("views/generate_reports.R")
+  print("✓ Reports generated successfully!")
+}, error = function(e) {
+  print(paste0("✗ Error generating reports: ", e$message))
+  warning("Report generation failed, continuing...")
+})
+
+print("")
+
+# --- Step 4: Additional Analysis ---
+
+print("STEP 4: Running additional analysis...")
+
+tryCatch({
+  source("views/additional_analysis.R")
+  print("✓ Additional analysis completed successfully!")
+}, error = function(e) {
+  print(paste0("✗ Error in additional analysis: ", e$message))
+  warning("Additional analysis failed")
+})
+
+print("")
+
+# --- Step 5: Shapley Decomposition (Optional) ---
+
+# Guard against missing flag when scripts are sourced independently
+if (exists("RUN_SHAPLEY") && RUN_SHAPLEY) {
+  print("STEP 5: Running Shapley decomposition analysis...")
+  print("This may take a LONG time (hours) depending on ntree parameter...")
+  
+  tryCatch({
+    source("controllers/shapley_analysis.R")
+    
+    # Load data and run Shapley
+    data_shapley <- load_data()
+    data_shapley <- prepare_exante_data(data_shapley)
+    
+    print(paste0("Running Shapley with ", SHAPLEY_NTREES, " trees..."))
+    
+    # Define model
+    mod <- income_hour_adj ~ factor(sex) + factor(ethnicity) + 
+                             factor(father_education) + factor(mother_education)
+    
+    circumstances <- c("sex", "ethnicity", "father_education", "mother_education")
+    
+    # Run analysis
+    shapley_results <- perform_shapley_analysis(
+      data = data_shapley,
+      model = mod,
+      circumstances = circumstances,
+      method = "ctree",
+      ntree = SHAPLEY_NTREES,
+      mincri = SHAPLEY_MINCRI,
+      minbu = SHAPLEY_MINBU,
+      resample = SHAPLEY_RESAMPLE
+    )
+    
+    print("✓ Shapley decomposition completed successfully!")
+    
+    # Generate Shapley visualizations and reports
+    source("views/shapley_visualization.R")
+    generate_shapley_report(data_shapley, shapley_results)
+    
+  }, error = function(e) {
+    print(paste0("✗ Error in Shapley analysis: ", e$message))
+    warning("Shapley decomposition failed, but ex-ante analysis is complete")
+  })
+  
+  print("")
+}
+
+# --- Completion Summary ---
+
+print("========================================")
+print("ANALYSIS COMPLETE!")
+print("========================================")
+print("")
+print("Output files have been saved to: outputs/")
+print("")
+print("Key results files:")
+print("  • iop_results.csv - Main IOp metrics")
+print("  • regional_iop_results.csv - Regional breakdown")
+print("  • summary_by_circumstances.csv - Income by circumstances")
+print("  • descriptive_statistics.csv - Overall statistics")
+
+if (exists("RUN_SHAPLEY") && RUN_SHAPLEY) {
+  print("")
+  print("Shapley decomposition files:")
+  print("  • shapley_decomposition_results.csv - Shapley values")
+  print("  • shapley_absolute_values.csv - Absolute contributions")
+  print("  • shapley_relative_values.csv - Relative contributions (%)")
+  print("  • shapley_max_scaled.csv - Max-scaled importance")
+}
+
+print("")
+print("Visualization files:")
+print("  • tree_visualization.png - Decision tree structure")
+print("  • income_distributions.png - Income by circumstances")
+print("  • regional_analysis.png - Regional comparison")
+print("  • type_distribution.png - Terminal node distribution")
+
+if (exists("RUN_SHAPLEY") && RUN_SHAPLEY) {
+  print("  • shapley_values_plot.png - Shapley decomposition chart")
+  print("  • shapley_comparison_plot.png - Absolute vs relative comparison")
+}
+
+print("")
+print(paste0("Completed at: ", Sys.time()))
+print("")
+print("For detailed documentation, see README.md")
+

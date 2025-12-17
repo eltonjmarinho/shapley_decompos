@@ -1,0 +1,38 @@
+# Data files
+data/PNAD2014.RDS
+data/*.RDS
+data/*.csv
+
+# Output files
+outputs/
+*.png
+*.csv
+*.RDS
+
+# R environment
+.Rhistory
+.Rapp.history
+.RData
+.Ruserdata
+*.Rproj
+.Rproj.user/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Environment
+.env
+.venv
