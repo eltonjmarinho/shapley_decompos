@@ -58,8 +58,8 @@ tune_trafotree <- function(model, data, folds = 5, minorder = 2,
       test$llik_poli_test <- as.numeric(logLik(basic_param_train, newdata = test)) 
       
       tab_poli_test <- test %>%
-        summarise(val_llik_poli = round(mean(llik_poli_test), 2),
-                  ord = ord) 
+        reframe(val_llik_poli = round(mean(llik_poli_test), 2),
+                ord = ord) 
       
       names(tab_poli_test)[1] <- paste0("LL_",kf)
       tab2_poli_test <- rbind(tab_poli_test, tab2_poli_test)

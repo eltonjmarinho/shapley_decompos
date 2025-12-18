@@ -116,6 +116,7 @@ shapley <- function(data, model, vars, type, ntree = 1, wts = NA,
   
   # Loop to get values for each permutation ----
   
+  matrix_list <- list()
   for(value_comb in seq(1, length(vars) , 1)) {           # Values of combinations
     
     comb <- combn(x = vars,                      # Variables to combine (circumstances in this case)
@@ -266,7 +267,7 @@ shapley <- function(data, model, vars, type, ntree = 1, wts = NA,
       mat[roww, 1] <- nom                              
       mat[roww, 2] <- round(as.numeric(gap), 3)        
       
-      assign(paste0("matrix_", value_comb), mat, envir = parent.frame())
+      matrix_list[[as.character(value_comb)]] <- mat
       
     }
   }
@@ -296,17 +297,17 @@ shapley <- function(data, model, vars, type, ntree = 1, wts = NA,
     contributions <- NA
     
     # Contribution baseline - ineq when only 1 is iterated
-    vec <- ifelse(grepl(i, get(paste0("matrix_", 1))[,1]), TRUE, FALSE )   
+    vec <- ifelse(grepl(i, matrix_list[["1"]][,1]), TRUE, FALSE )   
     num <- factorial(0)*factorial(length(vars)-0-1) 
     shap_we <- num/dem
-    cont_1 <- shap_we*(ineq_base - as.numeric(get(paste0("matrix_", 1))[match(TRUE,vec), 2])) 
+    cont_1 <- shap_we*(ineq_base - as.numeric(matrix_list[["1"]][match(TRUE,vec), 2])) 
     contributions <- rbind(contributions, cont_1)
     
     # Get remaining contributions (this is, not the baseline)
     for(k in seq(2, length(vars), 1)){
       
-      orig = get(paste0("matrix_", k))                #Get the matrix with the objective (origin) matrix
-      prev = get(paste0("matrix_", k-1))              #Get the matrix over which we compare inequality
+      orig = matrix_list[[as.character(k)]]                #Get the matrix with the objective (origin) matrix
+      prev = matrix_list[[as.character(k-1)]]              #Get the matrix over which we compare inequality
       
       if(k<=long) {
         l <- k-1                                     # k selects the number of circumstances, but the coalition is always one less!
@@ -358,7 +359,7 @@ shapley <- function(data, model, vars, type, ntree = 1, wts = NA,
   print(round(time_2 - time_1, 2))
   
   # Check that the residual is zero (complete decomposition)
-  orig <- get(paste0("matrix_", length(vars)))
+  orig <- matrix_list[[as.character(length(vars))]]
   (residual <- sum(as.numeric(shapval[,2])) + as.numeric(orig[,2]) - ineq_base)
   
   print(paste0("Residual: ", residual))

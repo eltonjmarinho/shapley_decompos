@@ -3,7 +3,7 @@
 #' Main controller that orchestrates the analysis workflow
 #' Loads data, prepares it, trains models, and generates results
 
-rm(list = ls(all.names = TRUE))
+# Do not clear the global environment here to keep flags passed by run_analysis.R
 
 # --- Load Required Packages and Functions ---
 
@@ -74,7 +74,7 @@ data_teste <- data_teste %>%
 
 # Calculate IOp metrics
 iop_ctree <- data_teste %>%
-  summarise(
+  reframe(
     model = "Conditional Tree",
     n_types = length(unique(types)),
     gini = gini.wtd(y_tilde, weights),
@@ -123,7 +123,7 @@ for (ind in 1:10) {
 
 # Calculate IOp metrics for Random Forest
 iop_forest <- data_teste %>%
-  summarise(
+  reframe(
     model = "Conditional Forest",
     n_types = NA,
     gini = gini.wtd(y_tilde_rf, weights),

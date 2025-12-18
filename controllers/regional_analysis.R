@@ -30,7 +30,7 @@ for (region in regions) {
   if (nrow(region_data) > 0) {
     # Calculate metrics for the region
     region_metrics <- region_data %>%
-      summarise(
+      reframe(
         region = region,
         n_obs = n(),
         gini = gini.wtd(income_hour_adj, weights),

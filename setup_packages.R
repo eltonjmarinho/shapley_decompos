@@ -33,6 +33,7 @@ packages <- c(
   "coin",
   "inum",
   "ATR",
+  "memisc",
   "mlt",
   "modi",
   "resample",

@@ -12,6 +12,14 @@ print(paste0("Started at: ", Sys.time()))
 print("")
 
 # Load central configuration (if exists)
+# Preserve any user-defined values in the current environment (e.g., set in console)
+preserve_vars <- c("RUN_SHAPLEY","SHAPLEY_NTREES","SHAPLEY_MINCRI",
+                   "SHAPLEY_MINBU","SHAPLEY_RESAMPLE","AUTO_INSTALL_PACKAGES",
+                   "ENABLE_PARALLEL","PARALLEL_CORES")
+preserved <- list()
+for (v in preserve_vars) {
+  if (exists(v, envir = .GlobalEnv)) preserved[[v]] <- get(v, envir = .GlobalEnv)
+}
 if (file.exists("config.R")) {
   source("config.R")
 } else {
@@ -22,6 +30,33 @@ if (file.exists("config.R")) {
   if (!exists("SHAPLEY_MINBU")) SHAPLEY_MINBU <- 100
   if (!exists("SHAPLEY_RESAMPLE")) SHAPLEY_RESAMPLE <- 0.7
 }
+# Restore preserved user variables (console overrides config)
+for (v in names(preserved)) assign(v, preserved[[v]], envir = .GlobalEnv)
+
+# Snapshot RUN_SHAPLEY flag early to avoid later environment clears
+run_shapley_flag <- isTRUE(get0("RUN_SHAPLEY", envir = .GlobalEnv, inherits = TRUE, ifnotfound = FALSE))
+run_exante_flag <- TRUE
+print(paste0("RUN_SHAPLEY flag (effective, initial): ", run_shapley_flag))
+
+# Interactive choice: 1=Ex-ante, 2=Shapley, 3=Both
+choice <- readline(prompt = "Selecione o que deseja rodar: 1=Ex-ante (padrao), 2=Shapley, 3=Ambos [1]: ")
+choice <- trimws(choice)
+if (choice == "") choice <- "1"
+if (choice == "1") {
+  run_exante_flag <- TRUE
+  run_shapley_flag <- FALSE
+} else if (choice == "2") {
+  run_exante_flag <- FALSE
+  run_shapley_flag <- TRUE
+} else if (choice == "3") {
+  run_exante_flag <- TRUE
+  run_shapley_flag <- TRUE
+} else {
+  warning("Opcao invalida. Mantendo padrao: Ex-ante somente.")
+  run_exante_flag <- TRUE
+  run_shapley_flag <- FALSE
+}
+print(paste0("RUN_SHAPLEY flag (apos escolha): ", run_shapley_flag))
 
 # --- Package management helper ---
 ensure_packages <- function(pkgs, auto_install = FALSE) {
@@ -42,7 +77,7 @@ core_pkgs <- c(
   "tidyverse","haven","dineq","vroom","expss","caret","partykit",
   "gtsummary","gt","ggplot2","gridExtra","resample","gtools",
   "data.table","stringr","trtf","tram","lattice","latticeExtra",
-  "multcomp","modi","doParallel","foreach"
+  "multcomp","modi","doParallel","foreach","memisc","ATR"
 )
 ensure_packages(core_pkgs, auto_install = AUTO_INSTALL_PACKAGES)
 
@@ -77,84 +112,84 @@ if (!file.exists("data/PNAD2014.RDS")) {
 print("✓ Data file found")
 print("")
 
-# --- Step 1: Main Ex-Ante Analysis ---
-
-print("STEP 1: Running main ex-ante IOp analysis...")
-print("This may take several minutes...")
-
-tryCatch({
-  source("controllers/exante_analysis.R")
-  print("✓ Main analysis completed successfully!")
-}, error = function(e) {
-  print(paste0("✗ Error in main analysis: ", e$message))
-  stop("Analysis failed at Step 1")
-})
-
-print("")
-
-# --- Step 2: Regional Analysis ---
-
-print("STEP 2: Running regional analysis...")
-
-tryCatch({
-  source("controllers/regional_analysis.R")
-  print("✓ Regional analysis completed successfully!")
-}, error = function(e) {
-  print(paste0("✗ Error in regional analysis: ", e$message))
-  warning("Regional analysis failed, continuing...")
-})
-
-print("")
-
-# --- Step 3: Generate Reports and Visualizations ---
-
-print("STEP 3: Generating reports and visualizations...")
-
-tryCatch({
-  source("views/generate_reports.R")
-  print("✓ Reports generated successfully!")
-}, error = function(e) {
-  print(paste0("✗ Error generating reports: ", e$message))
-  warning("Report generation failed, continuing...")
-})
-
-print("")
-
-# --- Step 4: Additional Analysis ---
-
-print("STEP 4: Running additional analysis...")
-
-tryCatch({
-  source("views/additional_analysis.R")
-  print("✓ Additional analysis completed successfully!")
-}, error = function(e) {
-  print(paste0("✗ Error in additional analysis: ", e$message))
-  warning("Additional analysis failed")
-})
-
-print("")
+if (isTRUE(run_exante_flag)) {
+  # --- Step 1: Main Ex-Ante Analysis ---
+  print("STEP 1: Running main ex-ante IOp analysis...")
+  print("This may take several minutes...")
+  tryCatch({
+    source("controllers/exante_analysis.R")
+    print("✓ Main analysis completed successfully!")
+  }, error = function(e) {
+    print(paste0("✗ Error in main analysis: ", e$message))
+    stop("Analysis failed at Step 1")
+  })
+  print("")
+  # --- Step 2: Regional Analysis ---
+  print("STEP 2: Running regional analysis...")
+  tryCatch({
+    source("controllers/regional_analysis.R")
+    print("✓ Regional analysis completed successfully!")
+  }, error = function(e) {
+    print(paste0("✗ Error in regional analysis: ", e$message))
+    warning("Regional analysis failed, continuing...")
+  })
+  print("")
+  # --- Step 3: Generate Reports and Visualizations ---
+  print("STEP 3: Generating reports and visualizations...")
+  tryCatch({
+    source("views/generate_reports.R")
+    print("✓ Reports generated successfully!")
+  }, error = function(e) {
+    print(paste0("✗ Error generating reports: ", e$message))
+    warning("Report generation failed, continuing...")
+  })
+  print("")
+  # --- Step 4: Additional Analysis ---
+  print("STEP 4: Running additional analysis...")
+  tryCatch({
+    source("views/additional_analysis.R")
+    print("✓ Additional analysis completed successfully!")
+  }, error = function(e) {
+    print(paste0("✗ Error in additional analysis: ", e$message))
+    warning("Additional analysis failed")
+  })
+  print("")
+} else {
+  print("Pulando etapas Ex-ante (escolha do usuario).")
+  print("")
+}
 
 # --- Step 5: Shapley Decomposition (Optional) ---
 
 # Guard against missing flag when scripts are sourced independently
-if (exists("RUN_SHAPLEY") && RUN_SHAPLEY) {
+print(paste0("RUN_SHAPLEY flag (effective): ", run_shapley_flag))
+
+if (isTRUE(run_shapley_flag)) {
   print("STEP 5: Running Shapley decomposition analysis...")
   print("This may take a LONG time (hours) depending on ntree parameter...")
   
   tryCatch({
     source("controllers/shapley_analysis.R")
     
-    # Load data and run Shapley
-    data_shapley <- load_data()
-    data_shapley <- prepare_exante_data(data_shapley)
+    # Load data for Shapley: prefer already-processed predictions if available
+    if (file.exists("outputs/data_with_predictions.RDS")) {
+      data_shapley <- readRDS("outputs/data_with_predictions.RDS")
+    } else {
+      data_shapley <- load_data(DATA_PATH)
+      data_shapley <- prepare_exante_data(data_shapley)
+      data_shapley <- create_test_dataset(data_shapley)
+    }
+    if (!"income_hour_adj" %in% names(data_shapley)) {
+      stop("income_hour_adj ausente apos preparacao; verifique create_test_dataset")
+    }
     
     print(paste0("Running Shapley with ", SHAPLEY_NTREES, " trees..."))
     
-    # Define model
-    mod <- income_hour_adj ~ factor(sex) + factor(ethnicity) + 
-                             factor(father_education) + factor(mother_education)
+    # Define model (use same naming as prepared data)
+    mod <- income_hour_adj ~ factor(Sex) + factor(Ethnicity) + 
+                 factor(F_Educ) + factor(M_Educ)
     
-    circumstances <- c("sex", "ethnicity", "father_education", "mother_education")
+    circumstances <- c("Sex", "Ethnicity", "F_Educ", "M_Educ")
     
     # Run analysis
     shapley_results <- perform_shapley_analysis(
@@ -190,29 +225,27 @@ print("========================================")
 print("")
 print("Output files have been saved to: outputs/")
 print("")
-print("Key results files:")
-print("  • iop_results.csv - Main IOp metrics")
-print("  • regional_iop_results.csv - Regional breakdown")
-print("  • summary_by_circumstances.csv - Income by circumstances")
-print("  • descriptive_statistics.csv - Overall statistics")
+if (isTRUE(run_exante_flag)) {
+  print("Key results files:")
+  print("  • iop_results.csv - Main IOp metrics")
+  print("  • regional_iop_results.csv - Regional breakdown")
+  print("  • summary_by_circumstances.csv - Income by circumstances")
+  print("  • descriptive_statistics.csv - Overall statistics")
+  print("")
+  print("Visualization files:")
+  print("  • tree_visualization.png - Decision tree structure")
+  print("  • income_distributions.png - Income by circumstances")
+  print("  • regional_analysis.png - Regional comparison")
+  print("  • type_distribution.png - Terminal node distribution")
+}
 
-if (exists("RUN_SHAPLEY") && RUN_SHAPLEY) {
+if (isTRUE(run_shapley_flag)) {
   print("")
   print("Shapley decomposition files:")
   print("  • shapley_decomposition_results.csv - Shapley values")
   print("  • shapley_absolute_values.csv - Absolute contributions")
   print("  • shapley_relative_values.csv - Relative contributions (%)")
   print("  • shapley_max_scaled.csv - Max-scaled importance")
-}
-
-print("")
-print("Visualization files:")
-print("  • tree_visualization.png - Decision tree structure")
-print("  • income_distributions.png - Income by circumstances")
-print("  • regional_analysis.png - Regional comparison")
-print("  • type_distribution.png - Terminal node distribution")
-
-if (exists("RUN_SHAPLEY") && RUN_SHAPLEY) {
   print("  • shapley_values_plot.png - Shapley decomposition chart")
   print("  • shapley_comparison_plot.png - Absolute vs relative comparison")
 }

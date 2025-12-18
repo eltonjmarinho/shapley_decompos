@@ -89,7 +89,7 @@ CIRCUMSTANCES <- c("Sex", "Ethnicity", "F_Educ", "M_Educ")
 MODEL_FORMULA <- "income_hour_adj ~ Sex + Ethnicity + F_Educ + M_Educ"
 
 # Enable Shapley decomposition by default? Set to FALSE to skip heavy computation
-RUN_SHAPLEY <- FALSE
+RUN_SHAPLEY <- TRUE
 
 # ============================================
 # SHAPLEY PARAMETERS (can be tuned for performance)

@@ -50,57 +50,53 @@ print("Generating inequality decomposition analysis...")
 # Calculate inequality measures by each circumstance
 inequality_by_sex <- data_teste %>%
   group_by(Sex) %>%
-  summarise(
+  reframe(
     Circumstance = "Sex",
     Category = Sex,
     n = n(),
     gini = gini.wtd(income_hour_adj, weights),
     mld = mld.wtd(income_hour_adj, weights),
     share_pop = n() / nrow(data_teste),
-    mean_income = mean(income_hour_adj),
-    .groups = 'drop'
+    mean_income = mean(income_hour_adj)
   ) %>%
   select(-Sex)
 
 inequality_by_ethnicity <- data_teste %>%
   group_by(Ethnicity) %>%
-  summarise(
+  reframe(
     Circumstance = "Ethnicity",
     Category = Ethnicity,
     n = n(),
     gini = gini.wtd(income_hour_adj, weights),
     mld = mld.wtd(income_hour_adj, weights),
     share_pop = n() / nrow(data_teste),
-    mean_income = mean(income_hour_adj),
-    .groups = 'drop'
+    mean_income = mean(income_hour_adj)
   ) %>%
   select(-Ethnicity)
 
 inequality_by_f_educ <- data_teste %>%
   group_by(F_Educ) %>%
-  summarise(
+  reframe(
     Circumstance = "Father's Education",
     Category = F_Educ,
     n = n(),
     gini = gini.wtd(income_hour_adj, weights),
     mld = mld.wtd(income_hour_adj, weights),
     share_pop = n() / nrow(data_teste),
-    mean_income = mean(income_hour_adj),
-    .groups = 'drop'
+    mean_income = mean(income_hour_adj)
   ) %>%
   select(-F_Educ)
 
 inequality_by_m_educ <- data_teste %>%
   group_by(M_Educ) %>%
-  summarise(
+  reframe(
     Circumstance = "Mother's Education",
     Category = M_Educ,
     n = n(),
     gini = gini.wtd(income_hour_adj, weights),
     mld = mld.wtd(income_hour_adj, weights),
     share_pop = n() / nrow(data_teste),
-    mean_income = mean(income_hour_adj),
-    .groups = 'drop'
+    mean_income = mean(income_hour_adj)
   ) %>%
   select(-M_Educ)
 
@@ -123,12 +119,11 @@ if ("types" %in% names(data_teste)) {
   
   type_dist <- data_teste %>%
     group_by(types) %>%
-    summarise(
+    reframe(
       n = n(),
       share = n() / nrow(data_teste),
       mean_income = mean(income_hour_adj),
-      sd_income = sd(income_hour_adj),
-      .groups = 'drop'
+      sd_income = sd(income_hour_adj)
     ) %>%
     arrange(desc(mean_income))
   

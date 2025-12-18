@@ -83,14 +83,13 @@ print("Generating summary statistics...")
 # Summary by circumstances
 summary_circumstances <- data_teste %>%
   group_by(Sex, Ethnicity, F_Educ, M_Educ) %>%
-  summarise(
+  reframe(
     n = n(),
     mean_income = mean(income_hour_adj, na.rm = TRUE),
     median_income = median(income_hour_adj, na.rm = TRUE),
-    sd_income = sd(income_hour_adj, na.rm = TRUE),
-    .groups = 'drop'
+    sd_income = sd(income_hour_adj, na.rm = TRUE)
   ) %>%
-  filter(n > 0)  # Remove empty groups
+  filter(n > 0)
 
 write.csv(summary_circumstances, "outputs/summary_by_circumstances.csv", row.names = FALSE)
 

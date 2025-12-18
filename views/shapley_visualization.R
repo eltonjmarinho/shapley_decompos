@@ -80,6 +80,80 @@ plot_shapley_comparison <- function(shapley_results, title = "Shapley Decomposit
   return(combined)
 }
 
+# Additional visualizations to enrich Shapley outputs
+plot_shapley_pareto <- function(shapley_results, output_dir = "outputs") {
+  rel_df <- as.data.frame(shapley_results$rel_shapval)
+  colnames(rel_df) <- c("Circumstance", "Relative_Percent")
+  rel_df$Relative_Percent <- as.numeric(rel_df$Relative_Percent)
+  rel_df <- rel_df %>% arrange(desc(Relative_Percent)) %>%
+    mutate(Cum = cumsum(Relative_Percent))
+  p <- ggplot(rel_df, aes(x = reorder(Circumstance, Relative_Percent), y = Relative_Percent)) +
+    geom_col(fill = "#2a9d8f", color = "black", alpha = 0.85) +
+    geom_line(aes(y = Cum/ max(Cum) * max(Relative_Percent), group = 1), color = "#264653", linewidth = 1) +
+    geom_point(aes(y = Cum/ max(Cum) * max(Relative_Percent)), color = "#264653", size = 2) +
+    scale_y_continuous(name = "Relative Shapley (%)",
+                       sec.axis = sec_axis(~ . * (100 / max(rel_df$Relative_Percent)), name = "Cumulative (%)")) +
+    coord_flip() +
+    labs(title = "Pareto das Contribuições de Shapley", x = "Circunstâncias") +
+    theme_bw(base_size = 11)
+  file <- file.path(output_dir, "shapley_pareto.png")
+  ggsave(file, p, width = 9, height = 6, dpi = 300)
+  return(invisible(list(plot = p, path = file)))
+}
+
+plot_shapley_cumulative <- function(shapley_results, output_dir = "outputs") {
+  rel_df <- as.data.frame(shapley_results$rel_shapval)
+  colnames(rel_df) <- c("Circumstance", "Relative_Percent")
+  rel_df$Relative_Percent <- as.numeric(rel_df$Relative_Percent)
+  rel_df <- rel_df %>% arrange(desc(Relative_Percent)) %>%
+    mutate(Cumulative = cumsum(Relative_Percent))
+  p <- ggplot(rel_df, aes(x = seq_along(Circumstance), y = Cumulative)) +
+    geom_line(color = "#1d3557", size = 1) +
+    geom_point(color = "#1d3557", size = 2) +
+    scale_x_continuous(breaks = seq_along(rel_df$Circumstance), labels = rel_df$Circumstance) +
+    labs(title = "Curva Acumulada das Contribuições", x = "Circunstâncias (ordenadas)", y = "Cumulativo (%)") +
+    theme_bw(base_size = 11) +
+    theme(axis.text.x = element_text(angle = 45, hjust = 1))
+  file <- file.path(output_dir, "shapley_cumulative.png")
+  ggsave(file, p, width = 9, height = 5, dpi = 300)
+  return(invisible(list(plot = p, path = file)))
+}
+
+plot_shapley_dumbbell <- function(shapley_results, output_dir = "outputs") {
+  abs_df <- as.data.frame(shapley_results$shapval)
+  colnames(abs_df) <- c("Circumstance", "Absolute_Value")
+  abs_df$Absolute_Value <- as.numeric(abs_df$Absolute_Value)
+  rel_df <- as.data.frame(shapley_results$rel_shapval)
+  colnames(rel_df) <- c("Circumstance", "Relative_Percent")
+  rel_df$Relative_Percent <- as.numeric(rel_df$Relative_Percent)
+  df <- abs_df %>% left_join(rel_df, by = "Circumstance") %>%
+    arrange(desc(Relative_Percent))
+  p <- ggplot(df, aes(y = reorder(Circumstance, Relative_Percent))) +
+    geom_segment(aes(x = 0, xend = Relative_Percent, y = Circumstance, yend = Circumstance), color = "#8d99ae", linewidth = 0.7) +
+    geom_point(aes(x = Absolute_Value), color = "#e76f51", size = 3) +
+    geom_point(aes(x = Relative_Percent), color = "#264653", size = 3) +
+    labs(title = "Dumbbell: Shapley Absoluto vs Relativo", x = "Valor (abs. e %)", y = "Circunstâncias") +
+    theme_bw(base_size = 11)
+  file <- file.path(output_dir, "shapley_dumbbell.png")
+  ggsave(file, p, width = 9, height = 6, dpi = 300)
+  return(invisible(list(plot = p, path = file)))
+}
+
+plot_shapley_polar <- function(shapley_results, output_dir = "outputs") {
+  rel_df <- as.data.frame(shapley_results$rel_shapval)
+  colnames(rel_df) <- c("Circumstance", "Relative_Percent")
+  rel_df$Relative_Percent <- as.numeric(rel_df$Relative_Percent)
+  p <- ggplot(rel_df, aes(x = Circumstance, y = Relative_Percent, fill = Circumstance)) +
+    geom_col(color = "black", alpha = 0.85) +
+    coord_polar() +
+    labs(title = "Participação Relativa (Polar)", x = "", y = "Shapley (%)") +
+    theme_minimal(base_size = 11) +
+    theme(axis.text.x = element_text(size = 9))
+  file <- file.path(output_dir, "shapley_polar.png")
+  ggsave(file, p, width = 7, height = 7, dpi = 300)
+  return(invisible(list(plot = p, path = file)))
+}
+
 generate_shapley_report <- function(data, shapley_results, output_dir = "outputs") {
   
   # Create output directory if doesn't exist
@@ -95,18 +169,24 @@ generate_shapley_report <- function(data, shapley_results, output_dir = "outputs
             file.path(output_dir, "shapley_decomposition_results.csv"),
             row.names = FALSE)
   
-  # Save individual components
-  write.csv(as.data.frame(shapley_results$shapval),
+  # Save individual components with explicit column names (avoids write.csv warnings)
+  abs_df <- as.data.frame(shapley_results$shapval)
+  colnames(abs_df) <- c("Circumstance", "Shapley_Value")
+  write.csv(abs_df,
             file.path(output_dir, "shapley_absolute_values.csv"),
-            col.names = c("Circumstance", "Shapley_Value"))
+            row.names = FALSE)
   
-  write.csv(as.data.frame(shapley_results$rel_shapval),
+  rel_df <- as.data.frame(shapley_results$rel_shapval)
+  colnames(rel_df) <- c("Circumstance", "Relative_Percent")
+  write.csv(rel_df,
             file.path(output_dir, "shapley_relative_values.csv"),
-            col.names = c("Circumstance", "Relative_Percent"))
+            row.names = FALSE)
   
-  write.csv(as.data.frame(shapley_results$rel_shap_max),
+  max_df <- as.data.frame(shapley_results$rel_shap_max)
+  colnames(max_df) <- c("Circumstance", "Max_Scaled")
+  write.csv(max_df,
             file.path(output_dir, "shapley_max_scaled.csv"),
-            col.names = c("Circumstance", "Max_Scaled"))
+            row.names = FALSE)
   
   # Generate and save plots
   p1 <- plot_shapley_values(shapley_results)
@@ -120,6 +200,12 @@ generate_shapley_report <- function(data, shapley_results, output_dir = "outputs
   })
   
   p2 <- plot_shapley_comparison(shapley_results, output_dir = output_dir)
+
+  # Additional plots
+  pareto_res <- plot_shapley_pareto(shapley_results, output_dir)
+  cumulative_res <- plot_shapley_cumulative(shapley_results, output_dir)
+  dumbbell_res <- plot_shapley_dumbbell(shapley_results, output_dir)
+  polar_res <- plot_shapley_polar(shapley_results, output_dir)
   
   print("✓ Shapley decomposition report generated successfully!")
   
@@ -128,6 +214,10 @@ generate_shapley_report <- function(data, shapley_results, output_dir = "outputs
     plot_values = p1,
     plot_values_path = values_path,
     plot_comparison = p2,
-    plot_comparison_path = file.path(output_dir, "shapley_comparison_plot.png")
+    plot_comparison_path = file.path(output_dir, "shapley_comparison_plot.png"),
+    plot_pareto = pareto_res,
+    plot_cumulative = cumulative_res,
+    plot_dumbbell = dumbbell_res,
+    plot_polar = polar_res
   )))
 }
