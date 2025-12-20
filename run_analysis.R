@@ -205,9 +205,53 @@ if (isTRUE(run_shapley_flag)) {
     
     print("✓ Shapley decomposition completed successfully!")
     
+    # Macroregional Shapley relative values for table/plot
+    macro_from_uf <- function(uf) {
+      if (is.na(uf)) return(NA_character_)
+      if (uf %in% c(11,12,13,14,15,16,17)) return("Norte")
+      if (uf %in% c(21,22,23,24,25,26,27,28,29)) return("Nordeste")
+      if (uf %in% c(31,32,33,35)) return("Sudeste")
+      if (uf %in% c(41,42,43)) return("Sul")
+      if (uf %in% c(50,51,52,53)) return("Centro-Oeste")
+      return(NA_character_)
+    }
+    data_shapley$macro_region <- vapply(data_shapley$UF, macro_from_uf, character(1))
+    reg_rel_list <- list()
+    regions <- sort(unique(data_shapley$macro_region))
+    for (r in regions) {
+      if (is.na(r)) next
+      data_reg <- subset(data_shapley, macro_region == r)
+      if (nrow(data_reg) < 50) next
+      reg_res <- tryCatch({
+        perform_shapley_analysis(
+          data = data_reg,
+          model = mod,
+          circumstances = circumstances,
+          method = "ctree",
+          ntree = SHAPLEY_NTREES,
+          mincri = SHAPLEY_MINCRI,
+          minbu = SHAPLEY_MINBU,
+          resample = SHAPLEY_RESAMPLE
+        )
+      }, error = function(e) {
+        message(paste0("Shapley macro região ", r, " falhou: ", e$message))
+        return(NULL)
+      })
+      if (is.null(reg_res)) next
+      reg_rel <- as.data.frame(reg_res$rel_shapval)
+      colnames(reg_rel) <- c("Circumstance", "Relative_Percent")
+      reg_rel$Relative_Percent <- as.numeric(reg_rel$Relative_Percent)
+      reg_rel$region <- r
+      reg_rel_list[[as.character(r)]] <- reg_rel
+    }
+    reg_rel_df <- dplyr::bind_rows(reg_rel_list)
+    if (nrow(reg_rel_df) > 0) {
+      readr::write_csv(reg_rel_df, file.path("outputs", "shapley_relative_values_macro.csv"))
+    }
+
     # Generate Shapley visualizations and reports
     source("views/shapley_visualization.R")
-    generate_shapley_report(data_shapley, shapley_results)
+    generate_shapley_report(data_shapley, shapley_results, regional_rel_df = if (exists("reg_rel_df")) reg_rel_df else NULL)
     
   }, error = function(e) {
     print(paste0("✗ Error in Shapley analysis: ", e$message))

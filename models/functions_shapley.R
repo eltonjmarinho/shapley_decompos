@@ -54,9 +54,9 @@ shapley <- function(data, model, vars, type, ntree = 1, wts = NA,
     perm$types <- predict(tree, type="node")
     
     perm <- perm %>%
-      group_by(types) %>%
-      mutate(y_tilde = weighted.mean(income, weights)) %>%
-      ungroup()
+      dplyr::group_by(types) %>%
+      dplyr::mutate(y_tilde = weighted.mean(income, weights)) %>%
+      dplyr::ungroup()
     
     if (rel.ineq==TRUE){
       res_ineq <- gini.wtd(perm$y_tilde, perm$weights)
@@ -110,7 +110,7 @@ shapley <- function(data, model, vars, type, ntree = 1, wts = NA,
   names(g_results) <- c("ineq", "comb")
   
   ineq_base <- ineq_base %>%                                    
-    summarise(across(everything(), ~mean(.x, na.rm = TRUE))) 
+    dplyr::summarise(dplyr::across(dplyr::everything(), ~mean(.x, na.rm = TRUE))) 
   
   ineq_base <- as.numeric(ineq_base)
   
@@ -171,9 +171,9 @@ shapley <- function(data, model, vars, type, ntree = 1, wts = NA,
           perm$types <- predict(tree, type="node")
           
           perm <- perm %>%
-            group_by(types) %>%
-            mutate(y_tilde = weighted.mean(income, weights)) %>%
-            ungroup()
+            dplyr::group_by(types) %>%
+            dplyr::mutate(y_tilde = weighted.mean(income, weights)) %>%
+            dplyr::ungroup()
           
           if (rel.ineq==TRUE){
             
@@ -262,7 +262,7 @@ shapley <- function(data, model, vars, type, ntree = 1, wts = NA,
       g_results <- rbind(g_results, g_gap)
 
       gap <- gap %>%                                    
-        summarise(across(everything(), ~mean(.x, na.rm = TRUE))) 
+        dplyr::summarise(dplyr::across(dplyr::everything(), ~mean(.x, na.rm = TRUE))) 
       
       mat[roww, 1] <- nom                              
       mat[roww, 2] <- round(as.numeric(gap), 3)        
@@ -413,10 +413,15 @@ format_shapley_results <- function(shapley_results) {
   colnames(rel_shap_max_df) <- c("Circumstance", "Max_Scaled_Importance")
   rel_shap_max_df$Max_Scaled_Importance <- as.numeric(rel_shap_max_df$Max_Scaled_Importance)
 
-  results_combined <- shapval_df %>%
-    left_join(rel_shapval_df, by = "Circumstance") %>%
-    left_join(rel_shap_max_df, by = "Circumstance") %>%
-    arrange(desc(Shapley_Value))
+  # Use explicit namespaced dplyr calls to avoid relying on attached packages
+  results_combined <- dplyr::arrange(
+    dplyr::left_join(
+      dplyr::left_join(shapval_df, rel_shapval_df, by = "Circumstance"),
+      rel_shap_max_df,
+      by = "Circumstance"
+    ),
+    dplyr::desc(Shapley_Value)
+  )
 
   return(results_combined)
 }
