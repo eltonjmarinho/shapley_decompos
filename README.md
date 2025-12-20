@@ -28,24 +28,14 @@ source("setup_packages.R")
 source("download_data.R")
 ```
 
-### Run Ex-Ante Analysis (standard)
+### Rodar análise (menu interativo)
 
 ```r
-# Execute ex-ante IOp analysis pipeline
-source("run_analysis.R")  # Set RUN_SHAPLEY <- FALSE
-```
-
-### Run with Shapley Decomposition (advanced)
-
-```r
-# Edit run_analysis.R and set:
-# RUN_SHAPLEY <- TRUE
-
-# Then run:
+# Executa o pipeline e abre menu: 1=Ex-ante, 2=Shapley, 3=Ambos
 source("run_analysis.R")
 ```
 
-**Note**: Shapley decomposition is computationally intensive. Set `SHAPLEY_NTREES <- 2` for quick testing.
+**Dica**: Para testes rápidos de Shapley, defina `SHAPLEY_NTREES <- 2` em `config.R` antes de rodar.
 
 ## Scripts
 
@@ -104,6 +94,12 @@ Additional files in `outputs/`:
 - `shapley_max_scaled.csv` - Max-scaled importance (indexed to max=100)
 - `shapley_values_plot.png` - Bar chart of Shapley contributions
 - `shapley_comparison_plot.png` - Side-by-side absolute vs relative
+- `shapley_pareto.png` - Pareto das contribuições
+- `shapley_cumulative.png` - Curva acumulada nacional
+- `shapley_dumbbell.png` - Comparação absoluto vs relativo
+- `shapley_polar.png` - Participação relativa em gráfico polar
+- `shapley_relative_values_macro.csv` - Tabela por macrorregião
+- `shapley_cumulative_macro.png` - Curva acumulada por macrorregião (linha do Brasil em preto)
 
 ## Analysis Methods
 
