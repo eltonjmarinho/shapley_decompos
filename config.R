@@ -83,10 +83,10 @@ MIN_AGE <- 14
 # ============================================
 
 # Circumstances variables (exogenous factors)
-CIRCUMSTANCES <- c("Sex", "Ethnicity", "F_Educ", "M_Educ")
+CIRCUMSTANCES <- c("Sex", "Ethnicity", "F_Educ", "M_Educ", "UF")
 
 # Model formula for Ex-Ante IOp
-MODEL_FORMULA <- "income_hour_adj ~ Sex + Ethnicity + F_Educ + M_Educ"
+MODEL_FORMULA <- "income_hour_adj ~ Sex + Ethnicity + F_Educ + M_Educ + UF"
 
 # Enable Shapley decomposition by default? Set to FALSE to skip heavy computation
 RUN_SHAPLEY <- TRUE

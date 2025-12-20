@@ -186,10 +186,9 @@ if (isTRUE(run_shapley_flag)) {
     print(paste0("Running Shapley with ", SHAPLEY_NTREES, " trees..."))
     
     # Define model (use same naming as prepared data)
-    mod <- income_hour_adj ~ factor(Sex) + factor(Ethnicity) + 
-                 factor(F_Educ) + factor(M_Educ)
+    mod <- income_hour_adj ~ Sex + Ethnicity + F_Educ + M_Educ + UF
     
-    circumstances <- c("Sex", "Ethnicity", "F_Educ", "M_Educ")
+    circumstances <- c("Sex", "Ethnicity", "F_Educ", "M_Educ", "UF")
     
     # Run analysis
     shapley_results <- perform_shapley_analysis(

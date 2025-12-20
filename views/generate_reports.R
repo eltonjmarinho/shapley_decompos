@@ -82,7 +82,7 @@ print("Generating summary statistics...")
 
 # Summary by circumstances
 summary_circumstances <- data_teste %>%
-  group_by(Sex, Ethnicity, F_Educ, M_Educ) %>%
+  group_by(Sex, Ethnicity, F_Educ, M_Educ, UF) %>%
   reframe(
     n = n(),
     mean_income = mean(income_hour_adj, na.rm = TRUE),

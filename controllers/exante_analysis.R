@@ -38,7 +38,7 @@ data_teste <- create_test_dataset(data)
 
 # --- Model Specification ---
 
-model <- income_hour_adj ~ Sex + Ethnicity + F_Educ + M_Educ
+model <- income_hour_adj ~ Sex + Ethnicity + F_Educ + M_Educ + UF
 
 # --- CONDITIONAL TREE (CTree) ---
 
